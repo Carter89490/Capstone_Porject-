@@ -12,13 +12,14 @@ internal static class ScanScheduler
     {
         var interval = TimeSpan.FromMinutes(config.ScanIntervalMinutes);
         log.Info($"Client '{config.ClientId}' started. Scanning {string.Join(", ", config.Directories)} every {interval}.");
+        using var api = new AgentApi(config.Api, log);
 
         while (!ct.IsCancellationRequested)
         {
             var started = Stopwatch.GetTimestamp();
             try
             {
-                await RunOnceAsync(config, log, ct);
+                await RunOnceAsync(config, api, log, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -48,7 +49,7 @@ internal static class ScanScheduler
         log.Info("Client stopped.");
     }
 
-    private static async Task RunOnceAsync(ClientConfig config, FileLogger log, CancellationToken ct)
+    private static async Task RunOnceAsync(ClientConfig config, AgentApi api, FileLogger log, CancellationToken ct)
     {
         var scanStart = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var dbPath = SnapshotRetention.SnapshotPath(config.OutputDir, config.ClientId, scanStart);
@@ -66,10 +67,19 @@ internal static class ScanScheduler
             throw;
         }
 
-        log.Info($"Scan done: {result.HashedCount} hashed, {result.ErrorCount} recorded as errors.");
+        var scanFinished = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        log.Info($"Scan done: {result.HashedCount} hashed, {result.ErrorCount} recorded as errors, {result.FoldersScanned} folders.");
 
-        // API_PLACEHOLDER: upload the snapshot here (POST /api/v1/scans, see docs/api-contract.md).
-        // Not built yet; the API team owns the transport and auth.
+        // Only what the server can't work out from the snapshot (docs/api-contract.md)
+        var metadata = new ScanMetadata(1, scanStart, scanFinished, result.FoldersScanned, new AgentInfo(
+            AgentApi.ClientVersion, Environment.MachineName, System.Runtime.InteropServices.RuntimeInformation.OSDescription,
+            config.ScanIntervalMinutes, config.Directories));
+
+        // A failed upload is never re-sent: the next scan uploads newer data
+        if (!await api.UploadAsync(dbPath, metadata, ct))
+        {
+            log.Warn("Upload did not complete; the next scheduled scan will upload fresh data.");
+        }
 
         SnapshotRetention.Prune(config.OutputDir, config.ClientId, log);
     }

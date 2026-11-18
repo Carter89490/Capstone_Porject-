@@ -24,6 +24,7 @@ ASP.NET Core app (`Server` project, minimal APIs) that enrolls client agents, re
 | `rawUploadsToKeep` | `2` | Newest merged uploads kept per client; older ones are deleted |
 | `logPath` | `C:\FileGuardServer\server.log` | |
 | `maxUploadBytes` | `524288000` | 500 MiB |
+| `httpsPort` | `443` | The only port the server listens on (HTTPS). Use another port, e.g. `7443`, for testing on one machine. |
 | `publicBaseUrl` | `https://fileguard.example.edu` | Written into generated client configs as `api.baseUrl` |
 | `tls.pfxPath` | `C:\FileGuardServer\tls\server.pfx` | The server's key and certificate; created if missing. Password from env `FIM_CERT_PASSWORD`. |
 | `tls.names` | `["fileguard-server", "10.0.0.5"]` | Hostnames and IPs the certificate is valid for |
@@ -33,6 +34,8 @@ ASP.NET Core app (`Server` project, minimal APIs) that enrolls client agents, re
 | `defaultScanIntervalMinutes` | `360` | Default on the Deploy new agent form |
 
 The first admin's password comes from env `FIM_ADMIN_PASSWORD` (see `api-contract.md`).
+
+**Phase 1 test values (decided by Sam, 2026-11-18):** `Server/appsettings.Development.json` sets `FIM_ADMIN_PASSWORD` to `1234` and a test `FIM_CERT_PASSWORD`, so the server runs from the IDE with the portal login `admin` / `1234`. That file loads only in the Development environment, and only there may the first admin's password be shorter than 12 characters. Outside Development both values must come from real environment variables.
 
 The server runs on **Windows** (decided by Sam, 2026-11-12).
 
@@ -65,7 +68,7 @@ What this means in practice:
 | `publicBaseUrl` | `https://192.151.132.6` |
 | `tls.names` | `["DESKTOP-UBLTR99", "192.151.132.6"]` |
 
-Clients connect by IP, so they don't depend on name resolution. The server VM should keep this IP (static address or DHCP reservation).
+Clients connect by IP, so they don't depend on name resolution. The server VM should keep this IP (static address or DHCP reservation). The first time the server starts, Windows Firewall asks whether to allow it on the network: choose **Allow** on private networks.
 ## Storage
 
 ### `index.db` (one per server)

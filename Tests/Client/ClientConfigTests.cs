@@ -4,7 +4,7 @@ namespace Tests.Client;
 
 public class ClientConfigTests
 {
-    private const string Api = """{ "baseUrl": "https://fim-server.example.edu" }""";
+    private const string Api = """{ "baseUrl": "https://fim-server.example.edu", "credentialPath": "agent.key" }""";
 
     [Fact]
     public async Task LoadsAndNormalizesDirectories()
@@ -33,12 +33,15 @@ public class ClientConfigTests
     [InlineData("""{ "scanIntervalMinutes": 5, "directories": ["x"], "outputDir": "o", "logPath": "l", "api": {} }""", "clientId")]
     [InlineData("""{ "clientId": "pc", "scanIntervalMinutes": 0, "directories": ["x"], "outputDir": "o", "logPath": "l", "api": {} }""", "scanIntervalMinutes")]
     [InlineData("""{ "clientId": "pc", "directories": ["x"], "outputDir": "o", "logPath": "l", "api": {} }""", "scanIntervalMinutes")]
-    [InlineData("""{ "clientId": "pc", "scanIntervalMinutes": 5, "directories": [], "outputDir": "o", "logPath": "l", "api": {} }""", "directory")]
+    [InlineData("""{ "clientId": "pc", "scanIntervalMinutes": 5, "directories": [], "outputDir": "o", "logPath": "l", "api": {} }""", "directories")]
     [InlineData("""{ "clientId": "pc", "scanIntervalMinutes": 5, "directories": ["x"], "logPath": "l", "api": {} }""", "outputDir")]
     [InlineData("""{ "clientId": "pc", "scanIntervalMinutes": 5, "directories": ["x"], "outputDir": "o", "api": {} }""", "logPath")]
     [InlineData("""{ "clientId": "pc", "scanIntervalMinutes": 5, "directories": ["x"], "outputDir": "o", "logPath": "l" }""", "api")]
     [InlineData("""{ "clientId": "a/b", "scanIntervalMinutes": 5, "directories": ["x"], "outputDir": "o", "logPath": "l", "api": {} }""", "clientId")]
     [InlineData("""not json""", "JSON")]
+    [InlineData("""{ "clientId": "pc", "scanIntervalMinutes": 5, "directories": ["x"], "outputDir": "o", "logPath": "l", "api": { "baseUrl": "http://plain.example", "credentialPath": "k" } }""", "https")]
+    [InlineData("""{ "clientId": "pc", "scanIntervalMinutes": 5, "directories": ["x"], "outputDir": "o", "logPath": "l", "api": { "baseUrl": "https://s.example" } }""", "credentialPath")]
+    [InlineData("""{ "clientId": "pc", "scanIntervalMinutes": 5, "directories": ["x"], "outputDir": "o", "logPath": "l", "api": { "baseUrl": "https://s.example", "credentialPath": "k", "serverKeySha256": "abc" } }""", "serverKeySha256")]
     public async Task RejectsInvalidConfig(string json, string expectedInMessage)
     {
         using var temp = new TempDir();

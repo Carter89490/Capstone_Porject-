@@ -39,8 +39,8 @@ Read before working on that area:
 dotnet build          # must finish with 0 warnings, 0 errors (warnings are errors)
 dotnet test
 dotnet format         # run before every push
-dotnet run --project Client -- client-config.json
-dotnet run --project Server
+dotnet run --project Client -- Client/client-config.json   # config from the portal's Deploy new agent
+dotnet run --project Server                                  # reads Server/server-config.json; portal login admin / 1234 in Development
 ```
 
 ## Code conventions

@@ -1,9 +1,10 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Client;
 
 /// <summary>Validated client configuration. See docs/client-spec.md, "Config file".</summary>
-internal sealed record ClientConfig(
+internal sealed partial record ClientConfig(
     string ClientId,
     double ScanIntervalMinutes,
     IReadOnlyList<string> Directories,
@@ -16,6 +17,13 @@ internal sealed record ClientConfig(
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
     };
+
+    // Same rule as the server: the client ID becomes part of file names
+    [GeneratedRegex("^[A-Za-z0-9._-]{1,64}$")]
+    private static partial Regex ClientIdPattern();
+
+    [GeneratedRegex("^[0-9a-f]{64}$")]
+    private static partial Regex KeyPinPattern();
 
     public static async Task<ClientConfig> LoadAsync(string path, CancellationToken ct = default)
     {
@@ -42,15 +50,9 @@ internal sealed record ClientConfig(
             throw new ClientConfigException("Config is empty");
         }
 
-        if (string.IsNullOrWhiteSpace(raw.ClientId))
+        if (raw.ClientId is null || raw.ClientId is "." or ".." || !ClientIdPattern().IsMatch(raw.ClientId))
         {
-            throw new ClientConfigException("clientId is required");
-        }
-
-        // clientId becomes part of the snapshot file names
-        if (raw.ClientId.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-        {
-            throw new ClientConfigException("clientId contains characters that aren't allowed in a file name");
+            throw new ClientConfigException("clientId is missing or invalid (1 to 64 letters, digits, dots, dashes or underscores)");
         }
 
         if (raw.ScanIntervalMinutes is not > 0)
@@ -60,7 +62,7 @@ internal sealed record ClientConfig(
 
         if (raw.Directories is null || raw.Directories.Count == 0)
         {
-            throw new ClientConfigException("at least one directory is required");
+            throw new ClientConfigException("add at least one folder to directories");
         }
 
         if (raw.Directories.Any(string.IsNullOrWhiteSpace))
@@ -78,10 +80,21 @@ internal sealed record ClientConfig(
             throw new ClientConfigException("logPath is required");
         }
 
-        // API_PLACEHOLDER: the API team defines these fields, so only the section's presence is checked
-        if (raw.Api is null)
+        var api = raw.Api ?? throw new ClientConfigException("api is required");
+        if (api.BaseUrl is null || !Uri.TryCreate(api.BaseUrl, UriKind.Absolute, out var baseUri) || baseUri.Scheme != Uri.UriSchemeHttps)
         {
-            throw new ClientConfigException("api is required");
+            throw new ClientConfigException("api.baseUrl must be an https:// URL");
+        }
+
+        if (string.IsNullOrWhiteSpace(api.CredentialPath))
+        {
+            throw new ClientConfigException("api.credentialPath is required");
+        }
+
+        var pin = string.IsNullOrWhiteSpace(api.ServerKeySha256) ? null : api.ServerKeySha256.Trim().ToLowerInvariant();
+        if (pin is not null && !KeyPinPattern().IsMatch(pin))
+        {
+            throw new ClientConfigException("api.serverKeySha256 must be 64 hex characters");
         }
 
         // Normalize and de-duplicate the roots so overlapping entries aren't scanned twice
@@ -96,8 +109,10 @@ internal sealed record ClientConfig(
             directories,
             raw.OutputDir,
             raw.LogPath,
-            raw.Api);
+            new ApiSettings(baseUri, string.IsNullOrWhiteSpace(api.EnrollmentToken) ? null : api.EnrollmentToken.Trim(), api.CredentialPath, pin));
     }
+
+    private sealed record RawApi(string? BaseUrl, string? EnrollmentToken, string? CredentialPath, string? ServerKeySha256);
 
     private sealed record RawConfig(
         string? ClientId,
@@ -105,10 +120,13 @@ internal sealed record ClientConfig(
         List<string?>? Directories,
         string? OutputDir,
         string? LogPath,
-        ApiSettings? Api);
+        RawApi? Api);
 }
 
-/// <summary>API_PLACEHOLDER: fields the API team defines. Secrets come from env vars, never the file.</summary>
-internal sealed record ApiSettings(string? BaseUrl, string? ClientCertPath, string? ApiKeyEnvVar);
+/// <summary>
+/// How the client reaches the server (docs/api-contract.md). No long-lived secret lives here:
+/// the enrollment token is single-use and the API key is stored at <see cref="CredentialPath"/>.
+/// </summary>
+internal sealed record ApiSettings(Uri BaseUrl, string? EnrollmentToken, string CredentialPath, string? ServerKeySha256);
 
 internal sealed class ClientConfigException(string message) : Exception(message);

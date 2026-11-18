@@ -1,0 +1,19 @@
+{
+  "dataDir": "C:\\FileGuardServer\\clients",
+  "indexDbPath": "C:\\FileGuardServer\\index.db",
+  "tempDir": "C:\\FileGuardServer\\incoming",
+  "uploadsDir": "C:\\FileGuardServer\\uploads",
+  "rawUploadsToKeep": 2,
+  "logPath": "C:\\FileGuardServer\\server.log",
+  "maxUploadBytes": 524288000,
+  "publicBaseUrl": "https://localhost:7443",
+  "httpsPort": 7443,
+  "tls": {
+    "pfxPath": "C:\\FileGuardServer\\tls\\server.pfx",
+    "names": [ "localhost", "127.0.0.1" ],
+    "validYears": 2
+  },
+  "pinServerKey": true,
+  "enrollmentTokenHours": 24,
+  "defaultScanIntervalMinutes": 5
+}

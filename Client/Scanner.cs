@@ -1,6 +1,6 @@
 namespace Client;
 
-internal readonly record struct ScanResult(int HashedCount, int ErrorCount);
+internal readonly record struct ScanResult(int HashedCount, int ErrorCount, int FoldersScanned);
 
 /// <summary>
 /// One full pass over the configured roots into a new snapshot DB. See docs/client-spec.md,
@@ -18,6 +18,9 @@ internal sealed class Scanner
     // Files and folders that failed their first try
     private readonly List<(string FilePath, string Normalized)> _retry = [];
     private readonly List<string> _failedDirs = [];
+
+    // Folders listed successfully, each counted once even if listed again on the retry pass
+    private readonly HashSet<string> _listed = new(StringComparer.Ordinal);
 
     private int _hashedCount;
     private int _errorCount;
@@ -37,7 +40,7 @@ internal sealed class Scanner
         var scanner = new Scanner(db, log, ct);
         await scanner.RunAsync(roots);
         await db.CommitAsync(ct);
-        return new ScanResult(scanner._hashedCount, scanner._errorCount);
+        return new ScanResult(scanner._hashedCount, scanner._errorCount, scanner._listed.Count);
     }
 
     private async Task RunAsync(IReadOnlyList<string> roots)
@@ -154,6 +157,7 @@ internal sealed class Scanner
                 continue;
             }
 
+            _listed.Add(PathNormalizer.Normalize(dir));
             foreach (var file in files)
             {
                 yield return file;

@@ -201,6 +201,7 @@ C# Dev Kit gives Solution Explorer, IntelliSense, Test Explorer and debugging. S
 - [ ] Commit a sample server config (`Server/server-config.example.json`) with fake paths and URL.
 - [ ] For the server, use `dotnet user-secrets` for anything secret during development:
   - `dotnet user-secrets init --project Server`
+  - Phase 1 needs neither: `Server/appsettings.Development.json` holds test values (portal login `admin` / `1234`) and loads only in the Development environment.
   - `dotnet user-secrets set "FIM_ADMIN_PASSWORD" "<12+ chars>" --project Server` (creates the first portal admin)
   - `dotnet user-secrets set "FIM_CERT_PASSWORD" "<password>" --project Server` (protects the server's HTTPS key, which the server creates on first start)
 - [ ] On the demo server, set the same two values as environment variables instead (user-secrets are for development only).

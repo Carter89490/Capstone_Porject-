@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FileGuard Portal</title>
+  <script>try { if (localStorage.getItem("fg-theme") === "gundam") document.documentElement.classList.add("gundam"); } catch (e) { /* ignore */ }</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Ubuntu+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+      </div>
+      <span class="brand-name">FileGuard</span>
+    </div>
+    <div class="actions">
+      <button class="tb-btn primary" id="deploy-open" hidden>+ Deploy new agent</button>
+      <button class="tb-btn" id="users-open" hidden>Users</button>
+      <button class="tb-btn" id="alerts-open" aria-expanded="false">Alerts <span class="count" id="alerts-count">0</span></button>
+      <div class="tz-toggle" role="group" aria-label="Time zone">
+        <button type="button" data-tz="utc" aria-pressed="true">UTC</button>
+        <button type="button" data-tz="local" aria-pressed="false">Local</button>
+      </div>
+      <div class="user">
+        <span>Signed in as <strong id="user-name"></strong></span>
+        <button class="tb-btn" id="sign-out">Sign out</button>
+      </div>
+    </div>
+    <div class="alerts-panel" id="alerts-panel" hidden>
+      <div class="pane-title">Alerts</div>
+      <div id="alerts-list"></div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Portal views">
+    <button class="tab" role="tab" id="tab-imports" aria-controls="panel-imports" aria-selected="true">Scan imports</button>
+    <button class="tab" role="tab" id="tab-tree" aria-controls="panel-tree" aria-selected="false" tabindex="-1">Client files</button>
+    <button class="tab" role="tab" id="tab-trends" aria-controls="panel-trends" aria-selected="false" tabindex="-1">Trends</button>
+  </nav>
+
+  <main>
+    <!-- ===== Tab 1: Scan imports ===== -->
+    <section class="panel" id="panel-imports" role="tabpanel" aria-labelledby="tab-imports">
+      <div class="panel-head">
+        <div>
+          <h2>Scan imports</h2>
+          <p>Each row is one client database upload. Click a row to see which paths failed.</p>
+        </div>
+        <div class="controls">
+          <label>Client <select id="imports-client"></select></label>
+          <button class="btn secondary" id="imports-refresh">Refresh</button>
+          <button class="btn" id="imports-add">+ Add to report</button>
+        </div>
+      </div>
+      <div class="stats" id="imports-stats"></div>
+      <div class="card table-wrap">
+        <table id="imports-table">
+          <thead>
+            <tr>
+              <th></th><th>Client</th><th>Scan started</th><th>Duration</th>
+              <th class="num">Folders</th><th class="num">Files found</th><th class="num">Files hashed</th>
+              <th class="num">Failed</th><th class="num">New</th><th class="num">Changed</th><th class="num">Deleted</th>
+              <th class="num">No longer monitored</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <button class="btn secondary load-more" id="imports-more" hidden>Load more</button>
+    </section>
+
+    <!-- ===== Tab 2: Client files tree ===== -->
+    <section class="panel" id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>Client files</h2>
+          <p>Expand folders on the left. Select a folder or file to see its details.</p>
+        </div>
+        <div class="controls">
+          <label>Client <select id="tree-client"></select></label>
+          <button class="btn secondary" id="tree-expand">Expand all</button>
+          <button class="btn" id="tree-add">+ Add selection to report</button>
+        </div>
+      </div>
+      <div class="tree-layout">
+        <div class="card tree-pane">
+          <div class="pane-title">Monitored folders</div>
+          <ul class="tree" id="tree" role="tree"></ul>
+        </div>
+        <div class="card detail-pane">
+          <div class="pane-title">Details</div>
+          <div class="inner" id="tree-detail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Tab 3: Trends ===== -->
+    <section class="panel" id="panel-trends" role="tabpanel" aria-labelledby="tab-trends" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>Trends</h2>
+          <p>Pick a measure and a client. Hover a point to see its value.</p>
+        </div>
+        <div class="controls">
+          <label>Measure
+            <select id="chart-metric">
+              <option value="filesFound">Files found per scan</option>
+              <option value="hashed">Files hashed per scan</option>
+              <option value="errors">Failed hashes per scan</option>
+              <option value="changed">Changed hashes per scan</option>
+              <option value="new">New files per scan</option>
+              <option value="deleted">Deleted files per scan</option>
+              <option value="unmonitored">No longer monitored per scan</option>
+              <option value="durationSeconds">Scan duration (seconds)</option>
+            </select>
+          </label>
+          <label>Client <select id="chart-client"></select></label>
+          <button class="btn" id="chart-add">+ Add chart to report</button>
+        </div>
+      </div>
+      <div class="card chart-card">
+        <div class="chart-legend" id="chart-legend"></div>
+        <div id="chart"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Report tray, always at the bottom ===== -->
+  <aside class="report-tray" aria-label="Report">
+    <div class="bar">
+      <span class="title">Report <span class="count" id="report-count">0</span></span>
+      <button class="btn ghost" id="report-toggle" aria-expanded="false">Show items</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="report-clear">Clear</button>
+      <button class="btn big" id="report-export">Export report</button>
+    </div>
+    <div class="report-list" id="report-list" hidden></div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Report exported -->
+  <div class="modal-backdrop" id="export-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="export-title">
+      <div class="check" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </div>
+      <h3 id="export-title">Report exported!</h3>
+      <p id="export-text"></p>
+      <button class="btn" data-close>OK</button>
+    </div>
+  </div>
+
+  <!-- Deploy new agent (admins) -->
+  <div class="modal-backdrop" id="deploy-modal" hidden>
+    <form class="modal form" role="dialog" aria-modal="true" aria-labelledby="deploy-title" id="deploy-form">
+      <h3 id="deploy-title">Deploy new agent</h3>
+      <p>Creates the client and downloads its <code>client-config.json</code>. Copy it to the machine; the one-time enrollment token inside expires in 24 hours.</p>
+      <label class="field"><span>Computer name</span><input name="displayName" required maxlength="64" placeholder="e.g. WS-ACCT-01"></label>
+      <label class="field"><span>Scan interval (minutes)</span><input name="scanIntervalMinutes" type="number" min="0.1" step="any" placeholder="server default"></label>
+      <label class="field"><span>Folders to watch (optional, one per line)</span><textarea name="directories" placeholder="C:\Test"></textarea>
+        <div class="hint">Can be filled in on the machine instead. The client won't scan until there is at least one.</div></label>
+      <label class="field"><span>Notes (optional)</span><input name="notes" maxlength="500" placeholder="e.g. Accounting office, desk 3"></label>
+      <p class="error" id="deploy-error" role="alert"></p>
+      <div class="buttons">
+        <button type="button" class="btn secondary" data-close>Cancel</button>
+        <button type="submit" class="btn">Create and download config</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Users (admins) -->
+  <div class="modal-backdrop" id="users-modal" hidden>
+    <div class="modal form wide" role="dialog" aria-modal="true" aria-labelledby="users-title">
+      <h3 id="users-title">Portal users</h3>
+      <div class="table-wrap"><table id="users-table"><thead><tr><th>User</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead><tbody></tbody></table></div>
+      <form id="user-form">
+        <div class="pane-title" style="padding-left:0;margin-top:14px">Add a user</div>
+        <label class="field"><span>Username</span><input name="username" required pattern="[A-Za-z0-9._-]{3,32}"></label>
+        <label class="field"><span>Password (12+ characters)</span><input name="password" type="password" required minlength="12" autocomplete="new-password"></label>
+        <label class="field"><span>Role</span><select name="role"><option value="viewer">viewer</option><option value="admin">admin</option></select></label>
+        <p class="error" id="users-error" role="alert"></p>
+        <div class="buttons">
+          <button type="button" class="btn secondary" data-close>Close</button>
+          <button type="submit" class="btn">Add user</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

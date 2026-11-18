@@ -1,8 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The local server-config.json (gitignored) is copied next to the build so `dotnet run` finds it -->
+    <None Update="server-config.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('server-config.json')" />
   </ItemGroup>
 
 </Project>

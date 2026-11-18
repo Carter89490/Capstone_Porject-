@@ -5,8 +5,9 @@
   "outputDir": "C:\\FIM\\scans",
   "logPath": "C:\\FIM\\client.log",
   "api": {
-    "baseUrl": "https://fim-server.example.edu",
-    "clientCertPath": "C:\\FIM\\client.pfx",
-    "apiKeyEnvVar": "FIM_API_KEY"
+    "baseUrl": "https://localhost:7443",
+    "enrollmentToken": "fge_0000000000000000_0000000000000000000000000000000000000000000000000000000000000000",
+    "credentialPath": "C:\\FIM\\agent.key",
+    "serverKeySha256": "0000000000000000000000000000000000000000000000000000000000000000"
   }
 }

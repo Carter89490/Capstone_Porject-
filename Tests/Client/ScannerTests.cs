@@ -19,7 +19,7 @@ public class ScannerTests
 
         var (result, rows) = await ScanAsync(temp, [rootDir]);
 
-        Assert.Equal(new ScanResult(3, 0), result);
+        Assert.Equal(new ScanResult(3, 0, 3), result);   // root, sub, sub/deeper
         Assert.All(rows, r => Assert.Matches("^[0-9a-f]{64}$", r.Hash));
         Assert.All(rows, r => Assert.StartsWith(rootDir + "/", r.FilePath, StringComparison.Ordinal));
 
@@ -54,7 +54,7 @@ public class ScannerTests
 
         var (result, rows) = await ScanAsync(temp, [missing, rootDir]);
 
-        Assert.Equal(new ScanResult(1, 1), result);
+        Assert.Equal(new ScanResult(1, 1, 1), result);
         var error = Assert.Single(rows, r => r.Hash == HashError.DirNotFound);
         Assert.Equal(missing, error.FilePath);
         Assert.Null(error.FileSize);
@@ -80,7 +80,7 @@ public class ScannerTests
             (result, rows) = await ScanAsync(temp, [rootDir]);
         }
 
-        Assert.Equal(new ScanResult(0, 1), result);
+        Assert.Equal(new ScanResult(0, 1, 1), result);
         var row = Assert.Single(rows);
         Assert.Equal(HashError.Locked, row.Hash);
         Assert.Equal(3, row.FileSize);

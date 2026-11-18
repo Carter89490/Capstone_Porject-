@@ -207,7 +207,7 @@ Metadata (`schemaVersion` 1):
 - **Session cookie** `fg_session`: `HttpOnly`, `Secure`, `SameSite=Strict`, path `/`. Expires after 30 minutes idle or 8 hours total.
 - **CSRF:** every `POST`, `PATCH` and `DELETE` from the portal sends the token from login or `/auth/me` in an `X-CSRF-TOKEN` header (ASP.NET Core antiforgery). Missing or wrong → `403 csrf_failed`.
 - **Passwords:** at least 12 characters; stored as PBKDF2-HMAC-SHA256, 600,000 iterations, 16-byte random salt (`Rfc2898DeriveBytes.Pbkdf2`).
-- **First admin:** when the server starts with no portal users, it creates `admin` with the password in the `FIM_ADMIN_PASSWORD` environment variable (`dotnet user-secrets` in development). If that variable is missing, the server refuses to start.
+- **First admin:** when the server starts with no portal users, it creates `admin` with the password in the `FIM_ADMIN_PASSWORD` environment variable. If that variable is missing, the server refuses to start. Only in the Development environment may this first password be shorter than 12 characters (phase 1 testing uses `admin` / `1234`, see `server-spec.md`).
 
 ### `POST /api/v1/auth/logout` · `GET /api/v1/auth/me`
 

@@ -49,7 +49,7 @@ No long-lived secret is ever written in the config file.
 The client has no API key until it enrolls (decided by Sam, 2026-11-11):
 
 1. Before each upload, if there is no key at `credentialPath`, call `POST /api/v1/agent/enroll` with `enrollmentToken`, hostname, OS and client version.
-2. On `200`, store the returned API key at `credentialPath`, encrypted with DPAPI (`ProtectedData`, `LocalMachine` scope), in a file readable only by SYSTEM and Administrators.
+2. On `200`, store the returned API key at `credentialPath`, encrypted with DPAPI (`ProtectedData`, `LocalMachine` scope), in a file readable only by SYSTEM, Administrators and the account running the client (SYSTEM when it runs as a service; the signed-in user when run from the IDE in phase 1).
 3. On `401 enrollment_invalid`, log "enrollment token rejected; deploy a new config" and skip the upload. Network errors and 5xx: try again before the next upload.
 4. Scanning never waits for enrollment: scans and retention run on schedule either way.
 5. If a later upload gets `401 unauthorized` (key revoked or replaced), log it and keep the key file; an admin re-deploys the config to recover.

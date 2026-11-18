@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FileGuard Portal - Sign in</title>
+  <script>try { if (localStorage.getItem("fg-theme") === "gundam") document.documentElement.classList.add("gundam"); } catch (e) { /* ignore */ }</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Ubuntu+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="login-page">
+  <form class="login-card" id="login-form" autocomplete="off">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+      </div>
+      <span class="brand-name">FileGuard</span>
+    </div>
+    <p class="sub">File integrity monitoring portal. Sign in to view client scans and build reports.</p>
+
+    <label class="field">
+      <span>Username</span>
+      <input type="text" name="username" id="username" autocomplete="username" required>
+    </label>
+    <label class="field">
+      <span>Password</span>
+      <input type="password" name="password" id="password" autocomplete="current-password" required>
+    </label>
+
+    <p class="login-error" id="login-error" role="alert"></p>
+    <button class="btn big" type="submit" id="login-btn">Sign in</button>
+  </form>
+
+  <script>
+    (function () {
+      "use strict";
+      var form = document.getElementById("login-form");
+      var error = document.getElementById("login-error");
+      var button = document.getElementById("login-btn");
+
+      // Already signed in? Go straight to the portal.
+      fetch("api/v1/auth/me", { credentials: "same-origin" }).then(function (r) {
+        if (r.ok) window.location.replace("home.html");
+      }).catch(function () { /* stay here */ });
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        error.textContent = "";
+        button.disabled = true;
+        fetch("api/v1/auth/login", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: form.username.value, password: form.password.value })
+        }).then(function (r) {
+          if (r.ok) { window.location.replace("home.html"); return null; }
+          return r.json().catch(function () { return {}; }).then(function (p) {
+            error.textContent = r.status === 423 ? "Too many failed sign-ins. Try again in 15 minutes."
+              : r.status === 429 ? "Too many attempts. Wait a minute and try again."
+              : (p.detail || "Sign-in failed.");
+          });
+        }).catch(function () {
+          error.textContent = "Can't reach the server.";
+        }).finally(function () { button.disabled = false; });
+      });
+    })();
+  </script>
+</body>
+</html>
