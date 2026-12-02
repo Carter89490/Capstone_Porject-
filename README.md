@@ -642,7 +642,10 @@ docs/                        specification
 **Improvements**
 - **Client management page in the web portal:** a list of all clients with their status, last check-in and actions, so they can be managed in one place.
   - **Remove a client:** an admin can remove a client, and the next time that client checks in, the server tells it to shut itself down.
-  - Needs spec decisions first: the docs currently say clients are revoked, never deleted, and that history is never deleted (`server-spec.md`, `overview.md`). Decide whether "remove" deletes the client's data or hides it, and add the "terminate" reply to `api-contract.md` with the team's agreement (today a revoked client just gets `401` and keeps running).
+  - **Keep or delete its data:** removing asks whether to keep the client's data (history stays viewable) or delete it.
+    - Choosing **delete** first offers to **export the raw data** (the client's DB and kept raw uploads) as a download, then asks for a **second confirmation** before anything is deleted.
+    - A `pending` client (config issued but never enrolled) has no data, so removing it is a single confirmation. Example: a client created with a mistake in its config.
+  - Needs spec decisions first: the docs currently say clients are revoked, never deleted, and that history is never deleted (`server-spec.md`, `overview.md`). Deleting data changes that rule, and the "terminate" reply has to be added to `api-contract.md` with the team's agreement (today a revoked client just gets `401` and keeps running).
 
 **Team**
 - API teammates review and confirm [`api-contract.md`](docs/api-contract.md) v1 against this implementation.
