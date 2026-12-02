@@ -646,6 +646,8 @@ docs/                        specification
     - Choosing **delete** first offers to **export the raw data** (the client's DB and kept raw uploads) as a download, then asks for a **second confirmation** before anything is deleted.
     - A `pending` client (config issued but never enrolled) has no data, so removing it is a single confirmation. Example: a client created with a mistake in its config.
   - Needs spec decisions first: the docs currently say clients are revoked, never deleted, and that history is never deleted (`server-spec.md`, `overview.md`). Deleting data changes that rule, and the "terminate" reply has to be added to `api-contract.md` with the team's agreement (today a revoked client just gets `401` and keeps running).
+- **Add only selected scan imports to a report:** checkboxes on the Scan imports table, so "+ Add to report" can add just the chosen rows instead of every scan shown. The report export's `scanTable` item would need an optional list of scan IDs (`api-contract.md`, team agreement).
+- **Live updates:** new uploads appear in the portal without pressing Refresh (Scan imports table, summary tiles, client tree and trends). Today only the alerts count refreshes by itself (every 60 seconds). Simple option: poll every 30 to 60 seconds; nicer option: the server pushes updates (Server-Sent Events).
 
 **Team**
 - API teammates review and confirm [`api-contract.md`](docs/api-contract.md) v1 against this implementation.
