@@ -639,6 +639,11 @@ docs/                        specification
 - Publish the client as an executable and install it as a Windows Service (`Microsoft.Extensions.Hosting.WindowsServices`, through a team PR) so it starts with the machine.
 - Run the server outside Development with real `FIM_ADMIN_PASSWORD` and `FIM_CERT_PASSWORD` environment variables.
 
+**Improvements**
+- **Client management page in the web portal:** a list of all clients with their status, last check-in and actions, so they can be managed in one place.
+  - **Remove a client:** an admin can remove a client, and the next time that client checks in, the server tells it to shut itself down.
+  - Needs spec decisions first: the docs currently say clients are revoked, never deleted, and that history is never deleted (`server-spec.md`, `overview.md`). Decide whether "remove" deletes the client's data or hides it, and add the "terminate" reply to `api-contract.md` with the team's agreement (today a revoked client just gets `401` and keeps running).
+
 **Team**
 - API teammates review and confirm [`api-contract.md`](docs/api-contract.md) v1 against this implementation.
 
